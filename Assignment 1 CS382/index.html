@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Warehouse Inventory System</title>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        nav button { margin: 5px; padding: 10px; cursor: pointer; }
+        .active { background: #007bff; color: white; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        input { margin: 5px; padding: 5px; }
+        button { margin: 3px; }
+    </style>
+</head>
+
+<body>
+
+<h1>Warehouse Inventory System</h1>
+
+<nav>
+    <button class="tab" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="tasks">Inventory</button>
+    <button class="tab" data-tab="reports">Reports</button>
+</nav>
+
+<div id="content"></div>
+
+<script>
+let inventory = [];
+
+// ================= LOAD DATA =================
+function loadData(callback) {
+    $.getJSON("data.json", function (data) {
+        inventory = data;
+        callback();
+    });
+}
+
+// ================= START =================
+$(document).ready(function () {
+    loadData(loadDashboard);
+});
+
+// ================= NAVIGATION =================
+$(document).on("click", ".tab", function () {
+    $(".tab").removeClass("active");
+    $(this).addClass("active");
+
+    let tab = $(this).data("tab");
+
+    if (tab === "dashboard") loadDashboard();
+    if (tab === "tasks") loadTasks();
+    if (tab === "reports") loadReports();
+});
+
+// ================= DASHBOARD =================
+function loadDashboard() {
+    let totalItems = inventory.length;
+    let totalQty = 0;
+    let totalValue = 0;
+
+    inventory.forEach(item => {
+        totalQty += item.quantity;
+        totalValue += item.quantity * item.price;
+    });
+
+    $("#content").html(`
+        <h2>Dashboard</h2>
+        <p>Total Products: ${totalItems}</p>
+        <p>Total Quantity: ${totalQty}</p>
+        <p>Total Value: ${totalValue}</p>
+    `);
+}
+
+// ================= TASKS =================
+function loadTasks() {
+
+    let html = `
+        <h2>Inventory</h2>
+
+        <h3>Add Item</h3>
+        <input id="name" placeholder="Name">
+       <input id="qty" type="number" placeholder="Quantity" min="0">
+<input id="price" type="number" placeholder="Price" min="0">
+        <button onclick="addItem()">Add</button>
+
+        <table>
+            <tr>
+                <th>Name</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Action</th>
+            </tr>
+    `;
+
+    inventory.forEach(item => {
+        html += `
+            <tr>
+                <td>${item.name}</td>
+                <td>${item.quantity}</td>
+                <td>${item.price}</td>
+                <td>
+                    <button onclick="editItem(${item.id})">Edit</button>
+                    <button onclick="deleteItem(${item.id})">Delete</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    html += "</table>";
+
+    $("#content").html(html);
+}
+
+// ================= ADD =================
+function addItem() {
+    let name = $("#name").val();
+    let qty = parseInt($("#qty").val());
+    let price = parseInt($("#price").val());
+
+    if (!name || !qty || !price) {
+        alert("Fill all fields");
+        return;
+    }
+
+    let newItem = {
+        id: Date.now(),
+        name: name,
+        quantity: qty,
+        price: price
+    };
+
+    inventory.push(newItem);
+    loadTasks();
+}
+
+// ================= DELETE =================
+function deleteItem(id) {
+    inventory = inventory.filter(item => item.id !== id);
+    loadTasks();
+}
+
+// ================= EDIT =================
+function editItem(id) {
+    let item = inventory.find(i => i.id === id);
+
+    $("#content").html(`
+        <h2>Edit Item</h2>
+
+        <input id="editName" value="${item.name}">
+        <input id="editQty" type="number" value="${item.quantity}" min="0">
+        <input id="editPrice" type="number" value="${item.price}" min="0">
+
+        <br><br>
+
+        <button onclick="updateItem(${item.id})">Save</button>
+        <button onclick="loadTasks()">Cancel</button>
+    `);
+}
+
+// ================= UPDATE =================
+function updateItem(id) {
+    let item = inventory.find(i => i.id === id);
+
+    item.name = $("#editName").val();
+    item.quantity = parseInt($("#editQty").val());
+    item.price = parseInt($("#editPrice").val());
+
+    loadTasks();
+}
+
+// ================= REPORTS =================
+function loadReports() {
+
+    let lowStock = inventory.filter(item => item.quantity < 10);
+
+    let html = "<h2>Low Stock Items</h2>";
+
+    if (lowStock.length === 0) {
+        html += "<p>No low stock items</p>";
+    } else {
+        lowStock.forEach(item => {
+            html += `<p>${item.name} (${item.quantity})</p>`;
+        });
+    }
+
+    $("#content").html(html);
+}
+</script>
+
+</body>
+</html>
